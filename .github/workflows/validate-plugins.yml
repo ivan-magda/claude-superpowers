@@ -6,14 +6,25 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run; runs on main and develop always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate-structure:
     name: Validate Repository Structure
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup jq
         uses: dcarbone/install-jq-action@v4
@@ -64,10 +75,13 @@ jobs:
   validate-marketplace-plugins:
     name: Validate Marketplace Plugin Entries
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup jq
         uses: dcarbone/install-jq-action@v4
@@ -79,7 +93,7 @@ jobs:
           # Check each plugin entry in marketplace
           plugin_count=$(jq '.plugins | length' .claude-plugin/marketplace.json)
 
-          for ((i=0; i<$plugin_count; i++)); do
+          for ((i=0; i<plugin_count; i++)); do
             echo ""
             echo "Checking marketplace entry $((i+1))..."
 
@@ -117,10 +131,13 @@ jobs:
   validate-plugins:
     name: Validate Individual Plugins
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup jq
         uses: dcarbone/install-jq-action@v4
@@ -209,7 +226,7 @@ jobs:
                   cmd_name=$(basename "$cmd_file")
 
                   # Check if file has frontmatter (starts with ---)
-                  if head -n 1 "$cmd_file" | grep -q "^---$"; then
+                  if grep -q "^---$" < <(head -n 1 "$cmd_file"); then
                     echo "✓ Command '$cmd_name' has frontmatter"
                   else
                     echo "⚠️  Warning: Command '$cmd_name' missing frontmatter (recommended)"
@@ -228,10 +245,13 @@ jobs:
   check-duplicates:
     name: Check for Duplicate Plugin Names
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup jq
         uses: dcarbone/install-jq-action@v4
